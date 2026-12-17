@@ -223,18 +223,21 @@
     { base: 'Single LLM call (Opus 5.5)', sub: 'no simulator', L1: 20, L2: 0, L3: 0, P: 7, As: 0, Ls: 0, Fs: 0, Sc: 1.7 },
     { base: 'Full-inventory search', sub: 'random search + GA', L1: 0, L2: 0, L3: 0, P: 0, Sc: 0, N: 1.0, V: 3.4 }
   ];
-  const RG = 'Simulated passes that cross for real (%)';
+  // Real-world view: tasks that cross for real, as a share of ALL tasks (10 per level), i.e. sim pass rate x real
+  // transfer rate. Scoring only over each agent's own sim passes rewarded agents that passed fewer tasks in sim.
+  const RG = 'Cross for real (% of tasks)', HL = 'Hardware loop, L1+L2 (% of tasks)';
   const REAL_COLS = [
     { k: 'r1', g: RG, l: 'L1', up: 1 }, { k: 'r2', g: RG, l: 'L2', up: 1 }, { k: 'r3', g: RG, l: 'L3', up: 1 }, { k: 'ra', g: RG, l: 'all', up: 1 },
-    { k: 'lb', g: 'Hardware loop, L1+L2 (%)', l: 'before', up: 1 }, { k: 'la', g: 'Hardware loop, L1+L2 (%)', l: 'after', up: 1 },
+    { k: 'lb', g: HL, l: 'before', up: 1 }, { k: 'la', g: HL, l: 'after', up: 1 },
     { k: 'ar', g: 'All-in-one', l: 'real (%)', up: 1 }
   ];
   const pct = (a, b) => Math.round(100 * a / b);
+  // real crossings / tasks: L1, L2, L3 out of 10 each, all out of 30; loop before/after out of the 20 L1+L2 tasks
   const REAL_ROWS = [
-    { a: 'opus', r1: pct(8, 10), r2: pct(4, 8), r3: pct(3, 6), ra: pct(15, 24), lb: 67, la: 83, ar: 60 },
-    { a: 'sonnet', r1: pct(7, 9), r2: pct(3, 4), r3: pct(1, 3), ra: pct(11, 16), lb: 77, la: 100, ar: 20 },
-    { a: 'astra', r1: pct(8, 10), r2: pct(7, 9), r3: pct(2, 4), ra: pct(17, 23), lb: 79, la: 100, ar: 50 },
-    { a: 'sol', r1: pct(7, 10), r2: pct(5, 7), r3: pct(2, 6), ra: pct(14, 23), lb: 71, la: 88, ar: 60 }
+    { a: 'opus', r1: pct(8, 10), r2: pct(4, 10), r3: pct(3, 10), ra: pct(15, 30), lb: pct(12, 20), la: pct(15, 20), ar: 60 },
+    { a: 'sonnet', r1: pct(7, 10), r2: pct(3, 10), r3: pct(1, 10), ra: pct(11, 30), lb: pct(10, 20), la: pct(13, 20), ar: 20 },
+    { a: 'astra', r1: pct(8, 10), r2: pct(7, 10), r3: pct(2, 10), ra: pct(17, 30), lb: pct(15, 20), la: pct(19, 20), ar: 50 },
+    { a: 'sol', r1: pct(7, 10), r2: pct(5, 10), r3: pct(2, 10), ra: pct(14, 30), lb: pct(12, 20), la: pct(15, 20), ar: 60 }
   ];
   const lb = $('#lb'), lbCap = $('#lbCap');
   let view = 'sim', sortK = 'Sc', sortUp = 1, showBase = true;
@@ -287,7 +290,7 @@
     });
     lbCap.innerHTML = view === 'sim'
       ? '<b>Agents pass most tasks and invent; search over the full inventory passes nothing.</b> Light/Fast: mean over shared level-1 tasks and score against the best entrant (of 30). Novelty: distance from the search baselines\' designs in function space (search &asymp; 1). Diversity: effective number of distinct designs among 100. Opus 5.5 leads under every aggregation, but bootstrap intervals over obstacles overlap. Click a column to sort.'
-      : '<b>Every agent loses designs to reality, and the hardware loop wins most of them back.</b> A design crosses for real if one of up to three filmed tries reaches the goal.';
+      : '<b>Every agent loses designs to reality, and the hardware loop wins most of them back.</b> Each cell is the share of all tasks whose robot passes in simulation <i>and</i> crosses for real (one of up to three filmed tries reaches the goal), so failing a task in simulation counts against an agent too.';
   };
   if (lb) {
     drawLB();
